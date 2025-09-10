@@ -1,0 +1,215 @@
+<!DOCTYPE html> <!-- Declaración del tipo de documento -->
+<html lang="es"> <!-- Lenguaje español -->
+<head>
+  <meta charset="UTF-8"> <!-- Codificación de caracteres -->
+  <title>Generador de Presupuestos - Componentes Electrónicos</title> <!-- Título de la página -->
+  
+  <!-- Librería jsPDF para exportar a PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  
+  <style>
+    /* ==== Estilos de la página ==== */
+    body {
+      font-family: Arial, sans-serif; /* Fuente general */
+      background: #f0f7ff; /* Fondo azul claro */
+      margin: 0;
+      padding: 20px;
+      color: #333; /* Texto gris oscuro */
+    }
+    h1 {
+      text-align: center;
+      color: #003366; /* Azul oscuro */
+    }
+    .container {
+      max-width: 900px; /* Ancho máximo del contenido */
+      margin: auto; /* Centrado */
+      background: #ffffff; /* Fondo blanco */
+      padding: 20px;
+      border-radius: 12px; /* Bordes redondeados */
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.15); /* Sombra ligera */
+    }
+    label { font-weight: bold; } /* Negrita para etiquetas */
+    input, select {
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    table {
+      width: 100%; /* Ocupa todo el ancho */
+      border-collapse: collapse; /* Elimina espacios entre celdas */
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background: #003366; /* Fondo azul oscuro */
+      color: white;
+    }
+    .totales {
+      margin-top: 20px;
+      padding: 10px;
+      background: #eaf2fb; /* Celeste */
+      border-radius: 8px;
+    }
+    .btn {
+      margin: 10px 5px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-calcular { background: #28a745; color: white; } /* Verde */
+    .btn-imprimir { background: #007bff; color: white; } /* Azul */
+    .btn-pdf { background: #dc3545; color: white; } /* Rojo */
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Generador de Presupuestos - Electrónica</h1>
+
+    <!-- Campo de texto para ingresar el cliente -->
+    <label>Cliente: </label>
+    <input type="text" id="cliente" placeholder="Nombre y Apellido"><br><br>
+
+    <!-- Tabla de productos -->
+    <table>
+      <thead>
+        <tr>
+          <th>Cantidad</th>
+          <th>Producto</th>
+          <th>Precio Unitario</th>
+          <th>Precio</th>
+        </tr>
+      </thead>
+      <tbody id="productos">
+        <!-- Se generan dinámicamente 5 filas con JavaScript -->
+        <script>
+          const productos = [ // Lista de productos
+            "Resistor 10k", 
+            "Capacitor Electrolítico 100µF", 
+            "Diodo 1N4007", 
+            "LED Rojo", 
+            "Transistor BC547", 
+            "Regulador LM7805",  
+            "Potenciómetro 10k", 
+            "Arduino Uno",  
+            "Fuente Switching 12V", 
+            "Protoboard", 
+            "Cable Dupont (8 unid.)", 
+            "Otro"
+          ];
+
+          // Generar 5 filas en la tabla
+          for (let i=0; i<5; i++) {
+            document.write(`
+              <tr>
+                <!-- Cantidad -->
+                <td><input type="number" id="cant${i}" min="1" value="0"></td>
+                <!-- Producto (select) -->
+                <td>
+                  <select id="prod${i}">
+                    <option value="">Seleccionar Producto</option>
+                    ${productos.map(p => `<option value="${p}">${p}</option>`).join("")}
+                  </select>
+                </td>
+                <!-- Precio unitario -->
+                <td><input type="number" id="pu${i}" value="0"></td>
+                <!-- Precio total por fila -->
+                <td><span id="precio${i}">0</span></td>
+              </tr>
+            `);
+          }
+        </script>
+      </tbody>
+    </table>
+
+    <!-- Sección de totales -->
+    <div class="totales">
+      <p><b>Subtotal:</b> $<span id="subtotal">0</span></p>
+      <p><b>IVA (21%):</b> $<span id="iva">0</span></p>
+      <p><b>Total:</b> $<span id="total">0</span></p>
+      <p><b>Ahora 12 (sin interés):</b> $<span id="ahora12">0</span> x 12 cuotas</p>
+      <p><b>Ahora 18 (75% interés):</b> $<span id="ahora18">0</span> x 18 cuotas</p>
+    </div>
+
+    <!-- Botones -->
+    <button class="btn btn-calcular" onclick="calcular()">Calcular Total</button>
+    <button class="btn btn-imprimir" onclick="window.print()">Imprimir Presupuesto</button>
+    <button class="btn btn-pdf" onclick="exportarPDF()">Exportar a PDF</button>
+  </div>
+
+  <script>
+    // ==== FUNCIÓN CALCULAR ====
+    function calcular() {
+      let subtotal = 0; // Inicializamos el subtotal
+
+      // Recorremos las 5 filas
+      for (let i=0; i<5; i++) {
+        let cant = parseFloat(document.getElementById("cant"+i).value) || 0; // Cantidad
+        let pu = parseFloat(document.getElementById("pu"+i).value) || 0;     // Precio unitario
+        let precio = cant * pu; // Precio total de la fila
+
+        // Mostrar el precio en su celda
+        document.getElementById("precio"+i).innerText = precio.toFixed(2);
+
+        subtotal += precio; // Sumar al subtotal
+      }
+
+      // Calcular IVA y total
+      let iva = subtotal * 0.21;
+      let total = subtotal + iva;
+
+      // Mostrar resultados
+      document.getElementById("subtotal").innerText = subtotal.toFixed(2);
+      document.getElementById("iva").innerText = iva.toFixed(2);
+      document.getElementById("total").innerText = total.toFixed(2);
+
+      // Cuotas
+      document.getElementById("ahora12").innerText = (total / 12).toFixed(2);
+      document.getElementById("ahora18").innerText = ((total*1.75) / 18).toFixed(2);
+    }
+
+    // ==== FUNCIÓN EXPORTAR PDF ====
+    function exportarPDF() {
+      const { jsPDF } = window.jspdf; // Obtenemos la clase jsPDF
+      const doc = new jsPDF(); // Creamos documento nuevo
+
+      let cliente = document.getElementById("cliente").value; // Nombre cliente
+
+      // Encabezado del PDF
+      doc.setFontSize(14);
+      doc.text("Presupuesto - Componentes Electrónicos", 20, 20);
+      doc.text("Cliente: " + cliente, 20, 30);
+
+      // Listado de productos
+      let y = 50; // posición vertical
+      for (let i=0; i<5; i++) {
+        let prod = document.getElementById("prod"+i).value; // Producto
+        let cant = document.getElementById("cant"+i).value; // Cantidad
+        let pu = document.getElementById("pu"+i).value;     // Precio unitario
+        let precio = document.getElementById("precio"+i).innerText; // Total fila
+
+        // Solo mostrar si hay cantidad y producto seleccionado
+        if (cant > 0 && prod !== "") {
+          doc.text(`${cant} x ${prod} ($${pu}) = $${precio}`, 20, y);
+          y += 10;
+        }
+      }
+
+      // Totales en el PDF
+      y += 10;
+      doc.text("Subtotal: $" + document.getElementById("subtotal").innerText, 20, y);
+      doc.text("IVA (21%): $" + document.getElementById("iva").innerText, 20, y+10);
+      doc.text("Total: $" + document.getElementById("total").innerText, 20, y+20);
+
+      // Guardar PDF
+      doc.save("presupuesto.pdf");
+    }
+  </script>
+</body>
+</html>
